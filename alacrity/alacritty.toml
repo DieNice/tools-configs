@@ -1,9 +1,83 @@
 [general]
 
-import = [
+ import = [
 
     "C:\\Users\\Daily\\AppData\\Roaming\\alacritty\\themes\\themes\\iceberg.toml"
-    ]
+
+#
+
+# DOWNLOAD FROM:
+
+# https://github.com/alacritty/alacritty-theme
+
+#
+
+# THEMES:
+
+#
+
+# SOFT COLORS:
+
+#
+
+# - autumn
+
+# - citylights
+
+# - wombat
+
+# - tomorrow_night
+
+# - taerminal
+
+# - remedy_dark
+
+# - monokai_pro
+
+# - kanagawa_dragon
+
+# - kanagawa_wave
+
+# - everforest_dark
+
+# - gruvbox_dark
+
+# - gruvbox_material_hard_dark
+
+#
+
+# CONTRAST COLORS:
+
+#
+
+# - ayu_dark
+
+#
+
+# VIVID:
+
+#
+
+# - catppuccin_mocha
+
+# - enfocado_dark
+
+# - rose_pine
+
+# - palenight
+
+# - night_owl
+
+#
+
+# GREY:
+
+#
+
+# - doom_one 
+
+# - nordic
+]
 
 
 
@@ -131,7 +205,7 @@ decorations = "none"
 
 dynamic_padding = true
 
-opacity = 1
+opacity = 0.85
 
 startup_mode = "Maximized"
 
@@ -162,6 +236,4 @@ args = [
     "--cd",
 
     "~"
-
 ]
-
