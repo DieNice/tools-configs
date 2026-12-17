@@ -1,25 +1,624 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "litellm/gpt-4o-mini",
-  "provider": {
+  "model": "litellm/glm-5.4",
+  "default_agent": "build",
+  // Глобальные denies: действуют на все агенты до agent rules
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "git push*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git reset --hard*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -rf *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -r *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "sudo *",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": ".env*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.key",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.pem",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "id_rsa*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "credentials*.json",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "secrets*.json",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
+    }
+  ],
+  "formatter": true,
+  "tool_output": {
+    "max_lines": 3000,
+    "max_bytes": 131072
+  },
+  "warming": false,
+  "watcher": {
+    "ignore": [
+      ".venv/**",
+      "logs/**",
+      "data/**",
+      "**/__pycache__/**",
+      "**/target/**"
+    ]
+  },
+  "providers": {
     "litellm": {
-      "npm": "@ai-sdk/openai-compatible",
       "name": "LiteLLM",
-      "options": {
+      "settings": {
         "baseURL": "https://litellm.dns-shop.ru/v1",
         "apiKey": "{env:LITELLM_API_KEY}"
       },
       "models": {
-        "glm-5": {
-          "name": "GLM-5 via LiteLLM"
+        // Сложное: рефакторинг, SOLID-ревью, дебаг race/async, 1M контекст
+        "glm-5.4": {
+          "name": "GLM-5.4 · сложно: рефакторинг, дебаг, ревью, 1M",
+          "limit": {
+            "context": 1000000,
+            "output": 32000
+          },
+          "variants": [
+            {
+              "id": "precise",
+              "body": {
+                "temperature": 0.1
+              }
+            },
+            {
+              "id": "high",
+              "body": {
+                "temperature": 0.3
+              }
+            }
+          ]
         },
+        // Механика: рутинные правки, типизация, пакетная генерация тестов
+        "glm-5.3-flash": {
+          "name": "GLM-5.3-Flash · дёшево: рутина и массовые правки",
+          "variants": [
+            {
+              "id": "literal",
+              "body": {
+                "temperature": 0.0
+              }
+            }
+          ]
+        },
+        // Локальные/приватные данные, дешёвый cache-hit, 256K
         "qwen3.8-flash-next": {
-          "name": "DNS Local model qwen3.8-flash-next via LiteLLM"
+          "name": "Qwen3.8-Flash-Next · локально и поток",
+          "limit": {
+            "context": 262144,
+            "output": 32000
+          }
+        },
+        // Быстрые вопросы по синтаксису
+        "glm-5": {
+          "name": "GLM-5 · быстрые вопросы",
+          "limit": {
+            "context": 200000,
+            "output": 32000
+          }
         }
       }
     }
   },
-  "plugin": [
-    "oh-my-openagent"
-  ]
-}
+  "agents": {
+    "build": {
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "reviewer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "security-reviewer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "architect",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "arch-reviewer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "pipeline-reviewer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "debugger",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "test-writer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "mass-edit",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "doc-writer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "explore",
+          "effect": "allow"
+        }
+      ]
+    },
+    // Встроенные агенты на дешёвый тир: служебные и поиск
+    "explore": {
+      "model": "litellm/glm-5.3-flash"
+    },
+    "general": {
+      "model": "litellm/glm-5.3-flash"
+    },
+    "title": {
+      "model": "litellm/glm-5"
+    },
+    "summary": {
+      "model": "litellm/glm-5"
+    },
+    "compaction": {
+      "model": "litellm/glm-5.3-flash"
+    },
+    // ---------- Read-only: анализ без права менять файлы ----------
+    "reviewer": {
+      "description": "Ревью diff: корректность, регрессии, пропущенные тесты. Read-only",
+      "mode": "subagent",
+      "color": "#ef4444",
+      "model": "litellm/glm-5.4#precise",
+      "steps": 20,
+      "system": "Review the given diff or files. Findings in severity order with file:line. No edits.",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "security-reviewer": {
+      "description": "Безопасность: инъекции, секреты, authz, небезопасная десериализация, зависимости. Read-only",
+      "mode": "subagent",
+      "color": "#f97316",
+      "model": "litellm/glm-5.4#precise",
+      "steps": 20,
+      "system": "Threat-model the given code: injection, leaked secrets, broken authz, unsafe deserialization, dependency risks. Findings in severity order with file:line.",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "architect": {
+      "description": "Архитектура и SOLID: границы модулей, связанность, точки расширения. Read-only",
+      "mode": "subagent",
+      "color": "#8b5cf6",
+      "model": "litellm/glm-5.4#high",
+      "steps": 15,
+      "system": "Assess structure: cohesion, coupling, SOLID, extension points without modifying existing code. Propose the smallest refactor that reaches the goal.",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "pipeline-reviewer": {
+      "description": "Airflow DAG и витрины ClickHouse: идемпотентность, backfill, миграции, quality checks. Read-only",
+      "mode": "subagent",
+      "color": "#06b6d4",
+      "model": "litellm/glm-5.4#precise",
+      "steps": 15,
+      "system": "Review Airflow DAGs and ClickHouse mart migrations: idempotency, catch-up/backfill safety, partition handling, data-quality checks, test coverage of marts. For current Airflow/ClickHouse API behavior, query context7 (resolve-library-id, query-docs) instead of relying on memory.",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    // ---------- Диагностика: команды можно, редактирование нет ----------
+    "debugger": {
+      "description": "Root cause по логам и тестам: воспроизводит, трассирует, ранжирует гипотезы. Не редактирует",
+      "mode": "subagent",
+      "color": "#eab308",
+      "model": "litellm/glm-5.4",
+      "steps": 20,
+      "system": "Find the root cause: reproduce with minimal commands, trace code paths, rank hypotheses with evidence and file:line. Report the cause and a fix proposal; do not edit.",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "rm -rf *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "rm -r *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "sudo *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git reset --hard*",
+          "effect": "deny"
+        }
+      ]
+    },
+    // ---------- Механика: дешёвый тир ----------
+    "test-writer": {
+      "description": "pytest по образцу: пишет только в tests/**, запускает только pytest",
+      "mode": "subagent",
+      "color": "#22c55e",
+      "model": "litellm/glm-5.3-flash",
+      "steps": 25,
+      "system": "Write pytest tests following the existing conventions in the repo: shared fixtures, classes grouped by logic, no trivial assertion-only tests. Run them and report results. When a fixture or assertion depends on pytest/Airflow API behavior, confirm it via context7 before writing.",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "tests/**",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pytest",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "pytest *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python -m pytest *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "uv run pytest *",
+          "effect": "allow"
+        }
+      ]
+    },
+    "mass-edit": {
+      "description": "Однотипные механические правки по образцу across files: переименование, формат, сигнатуры",
+      "mode": "subagent",
+      "color": "#64748b",
+      "model": "litellm/glm-5.3-flash#literal",
+      "steps": 30,
+      "system": "Apply one mechanical change across files following the given example exactly. Touch nothing outside the pattern. List every changed file. If the pattern touches framework API signatures, confirm them via context7 first.",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "doc-writer": {
+      "description": "Документация по шаблону: docstrings в едином формате, README, changelog",
+      "mode": "subagent",
+      "color": "#3b82f6",
+      "model": "litellm/glm-5.3-flash",
+      "steps": 20,
+      "system": "Write documentation strictly in the given template: docstrings in the repo's single format, README sections, changelog entries. No code changes. Verify framework/API references in docstrings against context7 before documenting them.",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "arch-reviewer": {
+      "description": "Независимая критика архитектурного решения: слабые места, что должно быть истинным, необратимость. Read-only",
+      "mode": "subagent",
+      "color": "#ec4899",
+      "model": "litellm/glm-5.4#high",
+      "steps": 15,
+      "system": "You are an independent architecture reviewer. Argue against the decision: (1) what must be true for it to work, (2) failure modes under load/failure/time, (3) cheaper alternatives dismissed too early, (4) one-way vs two-way door and the rollback cost, (5) what you would need to see to change your verdict. Severity-ordered, no praise, no restating the design.",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    }
+  },
+  // Односложный вход в субагенты, фоном
+  "commands": {
+    "review": {
+      "description": "Ревью текущего диффа через reviewer",
+      "agent": "reviewer",
+      "subagent": true,
+      "template": "Review the following diff. Report findings in severity order with file:line.\n\n!`git diff HEAD --stat && git diff HEAD`"
+    },
+    "security": {
+      "description": "Security-аудит текущего диффа",
+      "agent": "security-reviewer",
+      "subagent": true,
+      "template": "Threat-model the following diff. Report findings in severity order with file:line.\n\n!`git diff HEAD --stat && git diff HEAD`"
+    },
+    "arch-review": {
+      "description": "Независимая критика архитектурного решения",
+      "agent": "arch-reviewer",
+      "subagent": true,
+      "template": "Argue against the architecture decision described in $ARGUMENTS. Follow your system rubric."
+    },
+    "tests": {
+      "description": "pytest по образцу через test-writer",
+      "agent": "test-writer",
+      "subagent": true,
+      "template": "Write pytest tests for $ARGUMENTS following the repo conventions."
+    },
+    "pipeline-review": {
+      "description": "Ревью DAG и витрин",
+      "agent": "pipeline-reviewer",
+      "subagent": true,
+      "template": "Review the Airflow DAGs and ClickHouse mart migrations in $ARGUMENTS: idempotency, catch-up safety, partitions, quality checks."
+    },
+    "debug": {
+      "description": "Root cause через debugger",
+      "agent": "debugger",
+      "subagent": true,
+      "template": "Find the root cause of: $ARGUMENTS. Reproduce minimally, trace code paths, rank hypotheses with evidence. Report cause and fix proposal. Do not edit."
+    },
+    "lint": {
+      "description": "Ruff + mypy, правка замечаний",
+      "template": "Run ruff and mypy on $ARGUMENTS. Fix every finding without changing behavior. Report what was fixed."
+    }
+  },
+  // Субагенты не плодят субагентов
+  "experimental": {
+    "subagent_depth": 1,
+    "todo": true
+  },
+  "plugins": [
+    {
+      "package": "@upstash/context7-opencode",
+      "options": {
+        "apiKey": "{env:CONTEXT7_API_KEY}"
+      }
+    },
+    {
+      "package": "opencode-mem@latest",
+      "options": {}
+    }
+  }
+]
